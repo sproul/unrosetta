@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "strategy_id": "0197b3a0-0000-7000-8000-000000000004",
+  "product": {
+    "product_id": "bundle:com.irradiatedsoftware.sizeup",
+    "name": "SizeUp"
+  },
+  "version_expression": "1.*",
+  "category": "alternative_product",
+  "macos": {
+    "min": "12.0",
+    "max": null
+  },
+  "installation_methods": [
+    "app_bundle"
+  ],
+  "created_at": "2026-12-30T00:00:00Z",
+  "authorship": {
+    "kind": "ai",
+    "provider": "anthropic",
+    "model_id": "claude-opus-5-6",
+    "tool": "fixture",
+    "tool_version": "1"
+  },
+  "destinations": [
+    {
+      "product_id": "bundle:com.knollsoft.rectangle",
+      "name": "Rectangle",
+      "version_expression": ">=0.50",
+      "disposition": "existing"
+    }
+  ],
+  "sources": [],
+  "operations": [
+    {
+      "op": "backup_settings"
+    },
+    {
+      "op": "quarantine_source"
+    }
+  ],
+  "preserve": [
+    "Library/Preferences/com.irradiatedsoftware.SizeUp.plist"
+  ],
+  "preconditions": [
+    {
+      "check": "source_present"
+    },
+    {
+      "check": "source_not_running"
+    },
+    {
+      "check": "no_active_dependents"
+    },
+    {
+      "check": "destination_present"
+    }
+  ],
+  "postconditions": [
+    {
+      "check": "destination_native"
+    },
+    {
+      "check": "source_inactive"
+    },
+    {
+      "check": "settings_preserved"
+    }
+  ],
+  "rollback": "restore_from_quarantine",
+  "privileges": "user",
+  "limitations": [
+    "Rectangle uses different keyboard shortcuts.",
+    "SizeUp settings are preserved but not converted."
+  ]
+}

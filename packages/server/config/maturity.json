@@ -1,0 +1,8 @@
+{
+  "successful_migrations": 20,
+  "independent_installations": 20,
+  "success_rate": 0.95,
+  "demotion_success_rate": 0.9,
+  "quarantine_success_rate": 0.5,
+  "minimum_sample": 10
+}

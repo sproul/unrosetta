@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unrosetta.invalid/schema/strategy/1",
+  "title": "Unrosetta migration strategy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "strategy_id", "product", "version_expression", "category", "macos", "installation_methods", "created_at", "authorship", "destinations", "sources", "operations", "preserve", "preconditions", "postconditions", "rollback", "privileges", "limitations"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "strategy_id": { "type": "string", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["product_id", "name"],
+      "properties": { "product_id": { "$ref": "#/$defs/product_id" }, "name": { "$ref": "#/$defs/name" } }
+    },
+    "version_expression": { "$ref": "#/$defs/version_text" },
+    "category": { "enum": ["alternative_product", "homebrew_composite", "native_configuration", "native_package_replacement", "native_upgrade", "no_solution", "redundant_copy_quarantine", "unneeded_software_quarantine"] },
+    "macos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "$ref": "#/$defs/macos_version" },
+        "max": { "anyOf": [{ "$ref": "#/$defs/macos_version" }, { "type": "null" }] }
+      }
+    },
+    "installation_methods": {
+      "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true,
+      "items": { "enum": ["app_bundle", "homebrew_cask", "homebrew_formula", "standalone_cli"] }
+    },
+    "created_at": { "$ref": "#/$defs/timestamp" },
+    "authorship": { "$ref": "#/$defs/authorship" },
+    "destinations": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/destination" } },
+    "sources": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/source" } },
+    "operations": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/operation" } },
+    "preserve": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "type": "string", "minLength": 2, "maxLength": 200 } },
+    "preconditions": { "type": "array", "maxItems": 10, "items": {
+      "type": "object", "additionalProperties": false, "required": ["check"],
+      "properties": { "check": { "enum": ["destination_present", "no_active_dependents", "source_not_running", "source_present"] } }
+    } },
+    "postconditions": { "type": "array", "maxItems": 10, "items": {
+      "type": "object", "additionalProperties": false, "required": ["check"],
+      "properties": { "check": { "enum": ["destination_native", "settings_preserved", "source_inactive"] } }
+    } },
+    "rollback": { "enum": ["none", "restore_from_quarantine"] },
+    "privileges": { "enum": ["admin", "user"] },
+    "limitations": { "type": "array", "maxItems": 20, "items": { "type": "string", "pattern": "^[^\\p{C}]{1,500}$" } }
+  },
+  "$defs": {
+    "product_id": { "type": "string", "maxLength": 200, "pattern": "^(bundle:[a-z0-9][a-z0-9._-]*|brew:(formula|cask)/[a-z0-9][a-z0-9@+._-]*|cli:[a-z0-9][a-z0-9+._-]*)$" },
+    "name": { "type": "string", "pattern": "^[^\\p{C}]{1,120}$" },
+    "version_text": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "macos_version": { "type": "string", "pattern": "^\\d{1,3}(\\.\\d{1,3}){0,2}$" },
+    "timestamp": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$" },
+    "source_id": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" },
+    "authorship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "provider", "model_id", "tool", "tool_version"],
+      "properties": {
+        "kind": { "const": "ai" },
+        "provider": { "$ref": "#/$defs/name" },
+        "model_id": { "$ref": "#/$defs/name" },
+        "tool": { "$ref": "#/$defs/name" },
+        "tool_version": { "$ref": "#/$defs/name" }
+      }
+    },
+    "destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["product_id", "name", "version_expression", "disposition"],
+      "properties": {
+        "product_id": { "$ref": "#/$defs/product_id" },
+        "name": { "$ref": "#/$defs/name" },
+        "version_expression": { "$ref": "#/$defs/version_text" },
+        "disposition": { "enum": ["existing", "install"] }
+      }
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source_id", "kind", "token"],
+          "properties": {
+            "source_id": { "$ref": "#/$defs/source_id" },
+            "kind": { "enum": ["homebrew_cask", "homebrew_formula"] },
+            "token": { "type": "string", "maxLength": 100, "pattern": "^[a-z0-9][a-z0-9@+._-]*$" },
+            "tap": { "type": "string", "maxLength": 100, "pattern": "^[a-z0-9-]+/[a-z0-9-]+$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source_id", "kind", "url", "sha256", "team_id", "bundle_name"],
+          "properties": {
+            "source_id": { "$ref": "#/$defs/source_id" },
+            "kind": { "const": "https_zip" },
+            "url": { "type": "string", "maxLength": 500 },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "team_id": { "type": "string", "pattern": "^[A-Z0-9]{10}$" },
+            "bundle_name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,80}\\.app$" }
+          }
+        }
+      ]
+    },
+    "operation": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["op"], "properties": { "op": { "enum": ["backup_settings", "quarantine_source"] } } },
+        { "type": "object", "additionalProperties": false, "required": ["op", "source_id"], "properties": { "op": { "const": "install" }, "source_id": { "$ref": "#/$defs/source_id" } } }
+      ]
+    }
+  }
+}

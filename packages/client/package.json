@@ -1,0 +1,12 @@
+{
+  "name": "@unrosetta/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@unrosetta/core": "^0.1.0"
+  },
+  "bin": {
+    "unrosetta": "src/cli.ts"
+  }
+}

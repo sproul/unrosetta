@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unrosetta.invalid/schema/attempt/1",
+  "title": "Unrosetta migration attempt records",
+  "$defs": {
+    "start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attempt_id", "parent_attempt_id", "attempt_role", "strategy_id", "revision_id", "category", "strategy_authorship", "macos_version", "client_version", "architecture", "source", "intended_destinations", "started_at"],
+      "properties": {
+        "attempt_id": { "$ref": "#/$defs/uuid" },
+        "parent_attempt_id": { "anyOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+        "attempt_role": { "enum": ["composite_parent", "constituent", "single"] },
+        "strategy_id": { "anyOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+        "revision_id": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }] },
+        "category": { "$ref": "../strategy/1#/properties/category" },
+        "strategy_authorship": { "$ref": "../strategy/1#/$defs/authorship" },
+        "macos_version": { "$ref": "../strategy/1#/$defs/macos_version" },
+        "client_version": { "$ref": "../strategy/1#/$defs/macos_version" },
+        "architecture": { "const": "arm64" },
+        "source": { "$ref": "#/$defs/observed_product" },
+        "intended_destinations": { "type": "array", "maxItems": 10, "items": { "$ref": "../strategy/1#/$defs/destination" } },
+        "started_at": { "$ref": "../strategy/1#/$defs/timestamp" }
+      }
+    },
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["completed_at", "outcome", "actual_destinations", "verification", "failure_classification", "rollback_result"],
+      "properties": {
+        "completed_at": { "$ref": "../strategy/1#/$defs/timestamp" },
+        "outcome": { "enum": ["failure", "interrupted", "rolled_back", "success"] },
+        "actual_destinations": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/observed_product" } },
+        "verification": { "type": "array", "maxItems": 20, "items": {
+          "type": "object", "additionalProperties": false, "required": ["check", "passed"],
+          "properties": { "check": { "enum": ["destination_native", "settings_preserved", "source_inactive"] }, "passed": { "type": "boolean" } }
+        } },
+        "failure_classification": { "enum": [null, "install_failed", "interrupted", "needs_admin", "precondition_failed", "quarantine_failed", "unknown", "user_declined", "verification_failed"] },
+        "rollback_result": { "enum": ["failed", "not_attempted", "not_needed", "restored"] }
+      }
+    },
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" },
+    "observed_product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["product_id", "name", "version"],
+      "properties": {
+        "product_id": { "$ref": "../strategy/1#/$defs/product_id" },
+        "name": { "$ref": "../strategy/1#/$defs/name" },
+        "version": { "anyOf": [{ "type": "string", "pattern": "^[^\\p{C}]{1,100}$" }, { "type": "null" }] }
+      }
+    }
+  }
+}

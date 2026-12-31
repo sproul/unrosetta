@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "strategy_id": "0197b3a0-0000-7000-8000-000000000002",
+  "product": {
+    "product_id": "bundle:com.amazonaws.acvc.osx",
+    "name": "AWS VPN Client"
+  },
+  "version_expression": "5.*",
+  "category": "native_upgrade",
+  "macos": {
+    "min": "12.0",
+    "max": null
+  },
+  "installation_methods": [
+    "app_bundle"
+  ],
+  "created_at": "2026-12-30T00:00:00Z",
+  "authorship": {
+    "kind": "ai",
+    "provider": "anthropic",
+    "model_id": "claude-opus-5-6",
+    "tool": "fixture",
+    "tool_version": "1"
+  },
+  "destinations": [
+    {
+      "product_id": "bundle:com.amazonaws.acvc.osx",
+      "name": "AWS VPN Client",
+      "version_expression": ">=6.0",
+      "disposition": "install"
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "cask",
+      "kind": "homebrew_cask",
+      "token": "aws-vpn-client"
+    }
+  ],
+  "operations": [
+    {
+      "op": "backup_settings"
+    },
+    {
+      "op": "quarantine_source"
+    },
+    {
+      "op": "install",
+      "source_id": "cask"
+    }
+  ],
+  "preserve": [
+    ".config/AWSVPNClient"
+  ],
+  "preconditions": [
+    {
+      "check": "source_present"
+    },
+    {
+      "check": "source_not_running"
+    },
+    {
+      "check": "no_active_dependents"
+    }
+  ],
+  "postconditions": [
+    {
+      "check": "destination_native"
+    },
+    {
+      "check": "source_inactive"
+    },
+    {
+      "check": "settings_preserved"
+    }
+  ],
+  "rollback": "restore_from_quarantine",
+  "privileges": "admin",
+  "limitations": [
+    "VPN connectivity is not tested.",
+    "macOS may ask for approval of a system extension."
+  ]
+}
