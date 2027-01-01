@@ -10,6 +10,8 @@ export type Inventory_Item = Observed_Product & {
     path: string;
     /** null when no strategy can address this kind of software. */
     installation_method: Installation_Method | null;
+    /** Such as "asdf" or "brew"; null when the software was installed some other way. */
+    package_manager: string | null;
     architecture: Architecture_Class;
     intel_components: string[];
     dependencies: string[];

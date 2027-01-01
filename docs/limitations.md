@@ -9,6 +9,7 @@ Not built yet:
 - **Disk images and pkg files.** Direct downloads must be zip files; use a cask otherwise.
 - **A distributable app.** `build_app.sh` makes an ad hoc signed app that uses the Node and the checkout on this Mac. Distribution needs a Developer ID, notarization and a bundled Node.
 - **Self-update.** `unrosetta update` downloads and verifies a release but does not install it.
+- **Sign-in from the app.** Use `unrosetta sign_in`, `account` and `sign_out` in a terminal.
 
 Behavior to know about:
 

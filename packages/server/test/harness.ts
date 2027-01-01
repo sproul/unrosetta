@@ -6,6 +6,7 @@ import { PGlite, type Transaction } from "@electric-sql/pglite";
 import { generate_signing_key_pair, seal_strategy, type Attempt_Completion, type Attempt_Start, type Observed_Product, type Sealed_Strategy } from "@unrosetta/core";
 import { make_completion, make_start } from "../../core/test/attempt_fixtures.ts";
 import { create_app } from "../src/app.ts";
+import { make_github, type Github } from "../src/github.ts";
 import type { Database, Queryable } from "../src/database.ts";
 import { apply_migrations } from "../src/migrate.ts";
 import type { Review_Services } from "../src/review.ts";
@@ -36,9 +37,12 @@ export type Test_Server = {
     close: () => Promise<void>;
 };
 
-export async function start_test_server(writes_per_minute = 10_000): Promise<Test_Server> {
+/** Nothing listens on port 1, so a test that should not talk to GitHub cannot. */
+const UNREACHABLE_GITHUB = make_github("unused", "http://127.0.0.1:1", "http://127.0.0.1:1");
+
+export async function start_test_server(writes_per_minute = 10_000, github: Github = UNREACHABLE_GITHUB): Promise<Test_Server> {
     const database = await make_database();
-    const listener = create_app(database, { writes_per_minute, registrations_per_hour: writes_per_minute, trusted_proxy_hops: 0 }).listen(0, "127.0.0.1");
+    const listener = create_app(database, github, { writes_per_minute, registrations_per_hour: writes_per_minute, trusted_proxy_hops: 0 }).listen(0, "127.0.0.1");
     await new Promise((resolve) => listener.once("listening", resolve));
     const url = `http://127.0.0.1:${(listener.address() as AddressInfo).port}`;
     const request: Test_Server["request"] = async (method, path, body, token) => {
@@ -74,7 +78,7 @@ export async function register(server: Test_Server): Promise<string> {
 
 /** Much faster than starting another PostgreSQL. TRUNCATE is not blocked by the append-only row triggers. */
 export async function empty_database({ database }: Test_Server): Promise<void> {
-    await database.run_script(`TRUNCATE installations, products, audit_log, attempt_states, attempt_counters, catalog_manifests, client_releases RESTART IDENTITY CASCADE;
+    await database.run_script(`TRUNCATE installations, contributors, products, audit_log, attempt_states, attempt_counters, catalog_manifests, client_releases RESTART IDENTITY CASCADE;
         UPDATE aggregation_checkpoint SET last_event_id = 0, updated_at = NULL;`);
 }
 

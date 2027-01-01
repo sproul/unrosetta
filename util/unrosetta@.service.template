@@ -1,0 +1,26 @@
+# Template for the server, worker and signer processes. util/deploy_linux.sh fills in @VERSION@ and @NODE@,
+# installs this file, and adds a drop-in that gives each process only the secrets it needs.
+[Unit]
+Description=Unrosetta %i
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+# A throwaway system user per process, so that only the signer can read the signing key.
+# Without the explicit name, all instances of this template would share one user.
+DynamicUser=yes
+User=unrosetta-%i
+WorkingDirectory=@VERSION@
+ExecStart=@NODE@ packages/server/src/%i_main.ts
+Environment=TRUSTED_PROXY_HOPS=1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Filled in by util/deploy_macos.sh for the server, signer and worker. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>@LABEL@</string>
+    <key>ProgramArguments</key>
+    <array><string>@NODE@</string><string>packages/server/src/@SERVICE@_main.ts</string></array>
+    <key>WorkingDirectory</key><string>@VERSION@</string>
+    <key>RunAtLoad</key><true/>
+    <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+    <key>ThrottleInterval</key><integer>5</integer>
+    <key>StandardOutPath</key><string>@LOGS@/@SERVICE@.log</string>
+    <key>StandardErrorPath</key><string>@LOGS@/@SERVICE@.log</string>
+</dict>
+</plist>

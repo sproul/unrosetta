@@ -1,11 +1,12 @@
 /** Search and filters over the published catalog, shared by the REST API and the browser pages. */
 import { is_known_version, STRATEGY_CATEGORIES, version_matches, wilson_lower_bound } from "@unrosetta/core";
+import { credit_revisions, type Credited_Revision } from "./contributors.ts";
 import type { Database } from "./database.ts";
 import { Http_Error } from "./http_error.ts";
 import { load_public_revisions, type Public_Revision } from "./revisions.ts";
 
 export type Query_Parameters = Record<string, unknown>;
-export type Catalog_Page = { strategies: Public_Revision[]; total: number; page: number; page_size: number };
+export type Catalog_Page = { strategies: Credited_Revision[]; total: number; page: number; page_size: number };
 type Comparison = (a: Public_Revision, b: Public_Revision) => number;
 
 const LARGEST_PAGE = 100;
@@ -74,7 +75,7 @@ export async function query_catalog(database: Database, parameters: Query_Parame
     const page_size = read_number(parameters, "page_size", 25, LARGEST_PAGE);
     const filter = make_filter(parameters, await find_products_by_alias(database, read_text(parameters, "search")));
     const matches = (await load_public_revisions(database, ["approved"])).filter(filter).sort(SORT_ORDERS[sort]);
-    return { strategies: matches.slice((page - 1) * page_size, page * page_size), total: matches.length, page, page_size };
+    return { strategies: await credit_revisions(database, matches.slice((page - 1) * page_size, page * page_size)), total: matches.length, page, page_size };
 }
 
 export async function search_products(database: Database, search: string): Promise<{ product_id: string; name: string }[]> {

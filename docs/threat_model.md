@@ -15,7 +15,8 @@ Protected: the user's software, settings and privacy; the signing key; the integ
 | Fake telemetry | Random tokens, rate limits, one vote per installation | Many fake installations are possible, so independence is never proven |
 | Installer runs hostile code | Homebrew checksums; signing team and Gatekeeper checks for zips | Installers run with the user's rights |
 | Failure in the middle of a migration | Journal, atomic rename, recovery on the next change, exclusive lock | A disk failure can still lose data |
-| Private data leaks | Only schema-defined fields are sent; paths, emails and credentials are screened; no logs | Product names reveal what is installed |
+| Sign-in phishing: somebody is talked into entering another person's code | No permissions are requested, and the account only carries credit | Contributions could be credited to the wrong person |
+| Private data leaks | Only schema-defined fields are sent; paths, emails and credentials are screened; no logs | Product names reveal what is installed. Signing in links them to a GitHub user on the server; signing out removes the link |
 
 AI approval, signatures, GA status and success rates lower the risk. None of them guarantees that a strategy is safe.
 

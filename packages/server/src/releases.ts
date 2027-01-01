@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { sign_envelope, type Release_Manifest } from "@unrosetta/core";
 import type { Database, Queryable } from "./database.ts";
@@ -16,6 +16,7 @@ export async function publish_release(database: Database, file_path: string, ver
         await transaction.query("INSERT INTO client_releases (version, file_name, envelope) VALUES ($1, $2, $3::jsonb)",
             [version, file_name, JSON.stringify(sign_envelope("release", manifest, private_key_pem))]);
         copyFileSync(file_path, join(RELEASES_DIRECTORY, file_name));
+        chmodSync(join(RELEASES_DIRECTORY, file_name), 0o644);
     });
     return manifest;
 }

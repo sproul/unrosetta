@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check": "npm run typecheck && npm test",
     "unrosetta": "node packages/client/src/cli.ts",
-    "server": "node packages/server/src/main.ts",
+    "server": "node packages/server/src/server_main.ts",
     "worker": "node packages/server/src/worker_main.ts",
     "signer": "node packages/server/src/signer_main.ts",
     "admin": "node packages/server/src/admin.ts"

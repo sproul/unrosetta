@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { describe_error, log_fail, log_ok } from "@unrosetta/core";
+import { describe_account, sign_in } from "./account.ts";
 import { list_attempts, type Attempt_Record } from "./attempt_log.ts";
 import { load_configuration, save_configuration } from "./configuration.ts";
 import { discover_strategy, find_discovery_obstacle } from "./discovery.ts";
@@ -12,7 +13,7 @@ import { describe_attempt, describe_item, describe_overview, describe_plan, desc
 import { restore_quarantine_entry } from "./quarantine.ts";
 import type { Resolution_Plan } from "./resolver.ts";
 import { with_exclusive_lock } from "./exclusive_lock.ts";
-import { contribute_attempt, report_attempts, reserve_discovery, sync_catalog } from "./server_client.ts";
+import { contribute_attempt, fetch_account, report_attempts, reserve_discovery, sign_out, sync_catalog } from "./server_client.ts";
 import { download_update } from "./updates.ts";
 
 export type Console = { print: (line: string) => void; confirm: (question: string) => Promise<boolean> };
@@ -119,6 +120,7 @@ function parse_switch(text: string): boolean {
 }
 
 const COMMANDS: Record<string, Command> = {
+    account: { usage: "account                        show whether you are signed in, and your standing as a contributor", run: async (context) => print_result(context, await fetch_account(), describe_account) },
     attempts: { usage: "attempts                       show past migrations", run: async (context) => print_list(context, list_attempts(), describe_attempt) },
     configure: { usage: "configure --server URL --public-key FILE --beta on|off", run: run_configure },
     contribute: { usage: "contribute ATTEMPT_ID          offer a verified strategy to everyone", run: async (context) => void (await contribute_attempt(require_argument(context, "an attempt id"))) },
@@ -129,6 +131,8 @@ const COMMANDS: Record<string, Command> = {
     quarantine: { usage: "quarantine                     list quarantined software and verify that it is inactive", run: async (context) => print_list(context, check_quarantine(), describe_quarantine) },
     resolve: { usage: "resolve [INSTANCE_ID] [--approve REVISION_ID] [--dry-run]", supports_dry_run: true, run: run_resolve },
     restore: { usage: "restore ENTRY_ID               put quarantined software back", run: async (context) => void with_exclusive_lock(() => restore_quarantine_entry(require_argument(context, "a quarantine entry id"))) },
+    sign_in: { usage: "sign_in                        optional: get credit for contributions under your GitHub name", run: async ({ print }) => log_ok(`signed in as ${await sign_in(print)}`) },
+    sign_out: { usage: "sign_out                       make this Mac anonymous again", run: async () => { await sign_out(); log_ok("signed out"); } },
     sync: { usage: "sync                           refresh the catalog and send queued reports", run: async () => { await sync_catalog(); await report_attempts(); } },
     update: { usage: "update                         download a newer signed version", run: async (context) => context.print((await download_update()) ?? "Up to date.") },
 };

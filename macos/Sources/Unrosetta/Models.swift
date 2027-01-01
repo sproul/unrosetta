@@ -7,6 +7,7 @@ struct Inventory_Item: Decodable, Identifiable {
     let instance_id: String
     let name: String
     let version: String?
+    let package_manager: String?
     let path: String
     let notes: [String]
     let dependents: [String]
@@ -74,6 +75,6 @@ struct Overview: Decodable {
     var attempts: [Attempt_Record] = []
 }
 
-func name_with_version(_ name: String, _ version: String?) -> String {
-    "\(name) \(version ?? "(unknown version)")"
+func name_with_version(_ name: String, _ version: String?, _ package_manager: String? = nil) -> String {
+    "\(name) \(version ?? "(unknown version)")" + (package_manager.map { " (\($0))" } ?? "")
 }

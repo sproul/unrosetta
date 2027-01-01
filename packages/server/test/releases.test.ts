@@ -1,7 +1,7 @@
 /** The real update path: publish on the server, then download and verify with the client. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { generate_signing_key_pair } from "@unrosetta/core";
 import { make_sandbox } from "../../client/test/sandbox.ts";
@@ -19,7 +19,9 @@ test("only a newer, correctly signed and unaltered release is downloaded", async
     save_configuration({ server_url: server.url, public_key_pem: server.keys.public_key_pem });
     assert.equal(await download_update(), null);
 
+    chmodSync(package_path, 0o600);
     await publish_release(server.database, package_path, "99.0.0", server.keys.private_key_pem);
+    assert.equal(statSync(published_path).mode & 0o777, 0o644, "the server runs as another user");
     const downloaded_path = await download_update();
     assert.equal(readFileSync(downloaded_path!, "utf8"), "new client");
 

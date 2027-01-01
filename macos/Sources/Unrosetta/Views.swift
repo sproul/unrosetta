@@ -9,9 +9,10 @@ struct Empty_Message: View {
 struct Item_Heading: View {
     let name: String
     let version: String?
+    var package_manager: String?
     let path: String
     var body: some View {
-        Text(name_with_version(name, version)).font(.headline)
+        Text(name_with_version(name, version, package_manager)).font(.headline)
         Text(path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
     }
 }
@@ -54,7 +55,7 @@ struct Plan_Row: View {
     var body: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 3) {
-                Item_Heading(name: plan.item.name, version: plan.item.version, path: plan.item.path)
+                Item_Heading(name: plan.item.name, version: plan.item.version, package_manager: plan.item.package_manager, path: plan.item.path)
                 ForEach(plan.item.native_counterparts, id: \.path) { Text("Native copy present: \(name_with_version($0.name, $0.version))") }
                 if !plan.item.dependents.isEmpty { Text("Needed by \(plan.item.dependents.joined(separator: ", "))") }
                 if let strategy = plan.strategy { Strategy_Summary(plan: plan, strategy: strategy) }
@@ -139,7 +140,7 @@ struct Unsupported_View: View {
             Empty_Message(is_shown: items.isEmpty, text: "No unsupported software was found.")
             ForEach(items) { item in
                 VStack(alignment: .leading) {
-                    Item_Heading(name: item.name, version: item.version, path: item.path)
+                    Item_Heading(name: item.name, version: item.version, package_manager: item.package_manager, path: item.path)
                     ForEach(item.notes, id: \.self) { Text($0) }
                 }
             }

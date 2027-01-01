@@ -88,8 +88,8 @@ export function find_applications_by_product_id(product_id: string): Inventory_I
 }
 
 /** Homebrew leaves Caskroom/token/version/Name.app links that point to the installed application. */
-function find_applications_managed_by_intel_casks(): Set<string> {
-    const caskroom = join(layout.intel_homebrew_prefix, "Caskroom");
+function find_applications_managed_by_casks(homebrew_prefix: string): Set<string> {
+    const caskroom = join(homebrew_prefix, "Caskroom");
     const links = list_directory(caskroom)
         .flatMap(({ name }) => list_directory(join(caskroom, name)).map((version) => join(caskroom, name, version.name)))
         .flatMap((directory) => list_directory(directory).filter((entry) => entry.isSymbolicLink()).map(({ name }) => join(directory, name)));
@@ -97,9 +97,12 @@ function find_applications_managed_by_intel_casks(): Set<string> {
 }
 
 export function scan_applications(): Inventory_Item[] {
-    const cask_managed = find_applications_managed_by_intel_casks();
-    return find_application_paths().map(inspect_application)
-        .map((item) => (cask_managed.has(item.path) ? { ...item, installation_method: "homebrew_cask" as const } : item));
+    const intel_casks = find_applications_managed_by_casks(layout.intel_homebrew_prefix);
+    const native_casks = find_applications_managed_by_casks(layout.native_homebrew_prefix);
+    return find_application_paths().map(inspect_application).map((item): Inventory_Item => {
+        if (intel_casks.has(item.path)) return { ...item, package_manager: "brew", installation_method: "homebrew_cask" };
+        return native_casks.has(item.path) ? { ...item, package_manager: "brew" } : item;
+    });
 }
 
 export function scan_plug_ins(): Inventory_Item[] {

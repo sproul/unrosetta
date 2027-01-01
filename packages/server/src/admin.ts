@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe_error, generate_signing_key_pair, log_fail, log_ok } from "@unrosetta/core";
 import { rebuild_statistics } from "./aggregation.ts";
 import { connect_database, type Database } from "./database.ts";
+import { make_github } from "./github.ts";
 import { apply_migrations } from "./migrate.ts";
 import { publish_release } from "./releases.ts";
 import { change_security_state } from "./revisions.ts";
@@ -11,6 +12,7 @@ import { read_secret, SECRETS_DIRECTORY } from "./secrets.ts";
 
 const USAGE = `Usage: admin COMMAND
     add_alias ALIAS PRODUCT_ID
+    check_github
     generate_signing_key
     migrate
     publish_release FILE VERSION
@@ -34,13 +36,16 @@ function generate_signing_key(): void {
     mkdirSync(SECRETS_DIRECTORY, { recursive: true, mode: 0o700 });
     writeFileSync(path, private_key_pem, { mode: 0o600, flag: "wx" });
     console.log(public_key_pem);
-    log_ok(`wrote ${path}; the public key above goes into the clients`);
+    log_ok(`wrote ${path}; clients need the public key above`);
 }
 
 async function run_admin_command(command: string | undefined, first = "", second = ""): Promise<void> {
     switch (command) {
         case "add_alias":
             return with_database(async (database) => void (await database.query("INSERT INTO product_aliases (alias, product_id) VALUES ($1, $2)", [first, second])));
+        case "check_github":
+            await make_github(read_secret("github_client_id")).start_device_flow();
+            return log_ok("GitHub accepts the client id, and device flow is enabled");
         case "generate_signing_key":
             return generate_signing_key();
         case "migrate":

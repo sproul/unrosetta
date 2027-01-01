@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { symlinkSync } from "node:fs";
+import { describe_item } from "../src/presentation.ts";
 import { scan_inventory, type Inventory_Item } from "../src/inventory.ts";
 import { read_macho } from "../src/macho.ts";
 import { parse_xml_plist } from "../src/plist.ts";
@@ -77,6 +78,31 @@ test("Intel tools installed by version managers are found, with the version from
     const item = find_item(scan_inventory(), "24.15.0/bin/node");
     assert.deepEqual([item.status, item.version, item.product_id], ["to_do", "24.15.0", "cli:node"]);
     assert.deepEqual(item.native_counterparts.map(({ version }) => version), ["20.18.1"]);
+});
+
+test("software is labeled with the package manager that installed it, without changing its name", () => {
+    const sandbox = make_sandbox();
+    sandbox.write("home/.asdf/installs/nodejs/24.15.0/bin/node", make_macho(["x86_64"]));
+    sandbox.write("home/bin/vendor", make_macho(["x86_64"]));
+    sandbox.write_formula("intel", "wget", "1.21");
+    for (const prefix of ["intel", "native"]) {
+        const app = sandbox.write_app(`Applications/${prefix}.app`, { bundle_id: `x.${prefix}`, version: "1", architectures: ["x86_64"] });
+        sandbox.write(`${prefix}/Caskroom/tool/1/.keep`, "");
+        symlinkSync(app, sandbox.path(`${prefix}/Caskroom/tool/1/Tool.app`));
+    }
+    const cask_tool = sandbox.write("intel/Caskroom/ngrok/3.0/ngrok", make_macho(["x86_64"]));
+    sandbox.write("intel/bin/.keep", "");
+    symlinkSync(cask_tool, sandbox.path("intel/bin/ngrok"));
+    const items = scan_inventory();
+    const describe = (suffix: string) => describe_item(find_item(items, suffix));
+    assert.match(describe("bin/node"), /node 24\.15\.0 \(asdf\)/);
+    assert.match(describe("Cellar/wget"), /wget 1\.21 \(brew\)/);
+    assert.match(describe("intel.app"), /intel 1 \(brew\)/);
+    assert.match(describe("native.app"), /native 1 \(brew\)/);
+    assert.match(describe("3.0/ngrok"), /\(brew\)/);
+    assert.doesNotMatch(describe("vendor"), /\((asdf|brew)\)/);
+    assert.equal(find_item(items, "bin/node").name, "node");
+    assert.equal(find_item(items, "native.app").installation_method, "app_bundle");
 });
 
 test("an app without a version is inventoried with an explicit null", () => {

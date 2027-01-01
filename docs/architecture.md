@@ -33,8 +33,11 @@
 | An expired catalog offers nothing, but its revocations still apply | Fails closed without locking the user out of their quarantine |
 | A crash-safe step compares inodes | The original is recognized after a rename, whatever its path |
 | A kernel file lock guards all changes | It disappears with the process, so there are no stale locks to guess about |
+| Sign-in is optional and through GitHub only | Scanning, migrating and contributing stay anonymous; no passwords to protect |
+| The server, not the client, talks to GitHub | A token obtained by another app cannot be used to impersonate somebody; the client never holds one |
+| A contributor is proven when a strategy works for another person | A second Mac of the same GitHub user does not count, even after signing out. A Mac that never signed in cannot be recognized as theirs, so "proven" is evidence, not proof |
 | Signer is a separate process that repeats all checks | Compromise of the web server or the reviewer does not yield a signature |
 
 ## Local state
 
-`~/Library/Application Support/Unrosetta`: `manifest` (quarantine entries), `quarantine` (software), `attempts` (journal and settings backups), `strategies` (local discoveries), `catalog.json`, `configuration.json`, `installation.json`. All private to the user.
+`~/Library/Application Support/Unrosetta`: `manifest` (quarantine entries), `quarantine` (software), `attempts` (journal and settings backups), `strategies` (local discoveries), `catalog.json`, `configuration.json`, `installations` (one anonymous identity per server). All private to the user.

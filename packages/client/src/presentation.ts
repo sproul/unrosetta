@@ -6,8 +6,8 @@ import type { Resolution_Plan } from "./resolver.ts";
 
 const MATURITY_NAMES = { beta: "Beta", ga: "GA", local: "local, unpublished" };
 
-function name_with_version({ name, version }: { name: string; version: string | null }): string {
-    return `${name} ${version ?? "(unknown version)"}`;
+function name_with_version({ name, version, package_manager }: { name: string; version: string | null; package_manager?: string | null }): string {
+    return `${name} ${version ?? "(unknown version)"}${package_manager ? ` (${package_manager})` : ""}`;
 }
 
 export function describe_item(item: Inventory_Item): string {
@@ -43,7 +43,7 @@ export function describe_plan(plan: Resolution_Plan): string {
 }
 
 export function describe_attempt({ start, completion, local_message, completion_report }: Attempt_Record): string {
-    const destinations = completion?.actual_destinations.map(name_with_version).join(", ") || "no native destination";
+    const destinations = completion?.actual_destinations.map((destination) => name_with_version(destination)).join(", ") || "no native destination";
     return `${start.attempt_id}  ${name_with_version(start.source)} -> ${destinations}: ${completion?.outcome ?? "unfinished"}`
         + `${local_message ? ` (${local_message})` : ""} [report ${completion_report}]`;
 }

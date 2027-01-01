@@ -125,6 +125,7 @@ export function make_sandbox(): Sandbox {
         plug_in_roots: [join(root, "plugins")],
         command_line_roots: [join(root, "intel/bin"), join(root, "home/bin")],
         version_manager_roots: [join(root, "home/.asdf/installs/nodejs")],
+        package_manager_roots: { asdf: [join(root, "home/.asdf/installs")], brew: ["intel/Caskroom", "intel/Cellar", "native/Caskroom", "native/Cellar"].map((name) => join(root, name)) },
         launchd_roots: [join(root, "home/Library/LaunchAgents")],
         intel_homebrew_prefix: join(root, "intel"),
         native_homebrew_prefix: join(root, "native"),

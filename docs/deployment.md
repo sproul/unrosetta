@@ -1,29 +1,44 @@
 # Deployment
 
-Any Linux server with Node 24, PostgreSQL 15 or later, and a reverse proxy for TLS. The processes listen on localhost only.
+The server runs on Ubuntu or Debian with systemd, or for testing on an Apple Silicon Mac, behind a reverse proxy for https. It listens on localhost only.
 
-## Set up
+## Deploy
 
-    sudo -u postgres createuser unrosetta --pwprompt
-    sudo -u postgres createdb unrosetta --owner unrosetta
-    git clone REPOSITORY /opt/unrosetta && cd /opt/unrosetta && npm ci --omit=dev
+As a normal user, who on Linux may use sudo:
 
-Secrets are files with mode 600 in `~/.unrosetta-server` of the system user that runs the process:
+    git clone https://github.com/sproul/unrosetta.git && bash unrosetta/util/deploy.sh
 
-| File | Needed by |
-|---|---|
-| `database_url` | server, worker, signer, admin |
-| `anthropic_api_key` | worker |
-| `signing_key.pem` | signer, and admin when publishing a release |
+Run the same script again to deploy a new version. It pulls, installs what is missing (PostgreSQL, the Node version in `.tool-versions`), installs the new commit in its own directory, creates the database and signing key once, applies migrations, switches the three services to the new version and checks that they keep running. They also start at boot. Uncommitted changes are not deployed.
 
-Run the server, worker and signer as three system users, so that only the signer can read the key. Then:
+If it fails before the switch, the site keeps running as it was. To go back to an earlier version, check out that commit and run `bash util/deploy.sh --no-pull`; migrations are not undone.
 
-    npm run admin -- migrate
-    npm run admin -- generate_signing_key     # as the signer user; back the file up offline
+The first time, it stops with a `WARN` (exit code 3) before installing anything, because two values have to come from you: an Anthropic API key and a GitHub OAuth client ID. It prints the steps for each. The comments at the top of the script explain how to reuse this in another project.
 
-Copy `deploy/unrosetta@.service` to `/etc/systemd/system`, then enable `unrosetta@server`, `unrosetta@worker` and `unrosetta@signer`. Point the proxy at port 3000 and set `TRUSTED_PROXY_HOPS=1`, or rate limits will treat all clients as one.
+The script does not set up https. Point a reverse proxy at port 3000 on the same machine; exactly one proxy is expected (`TRUSTED_PROXY_HOPS` in `util/unrosetta@.service.template`), or rate limits will treat all clients as one.
 
-`publish_release` also runs as the signer user, which needs write access to `packages/server/releases`.
+| | Linux | Mac |
+|---|---|---|
+| Installed in | `/opt/unrosetta` | `/opt/homebrew/var/unrosetta` |
+| PostgreSQL | apt | Homebrew |
+| Services | systemd, a separate user for each | launchd, as you, while you are logged in |
+| Logs | `journalctl -u unrosetta@server` | `~/Library/Logs/unrosetta` |
+
+On a Mac nothing keeps the web server away from the signing key, so do not run a public site there.
+
+To remove it from a Mac: `launchctl bootout gui/$UID/unrosetta.server` (also `signer` and `worker`), then delete `~/Library/LaunchAgents/unrosetta.*.plist`.
+
+## Secrets
+
+Everything is in `~/.unrosetta-server` of the user who deploys, as files with mode 600. On Linux, systemd hands each process a private copy of only what it needs:
+
+| File | Comes from | Given to |
+|---|---|---|
+| `anthropic_api_key` | you | worker |
+| `database_url` | the script | server, signer, worker |
+| `github_client_id` | you; it is public, not a secret | server |
+| `signing_key.pem` | the script; back it up offline | signer |
+
+The user who deploys can read all of them, so protect that account.
 
 Connect a client:
 
@@ -31,6 +46,8 @@ Connect a client:
     unrosetta sync
 
 ## Operate
+
+On a Linux server, first run `cd /opt/unrosetta/current` and `export PATH=/opt/node-vVERSION/bin:$PATH`.
 
     npm run admin -- revoke REVISION_ID "reason"          # clients see it at their next sync
     npm run admin -- quarantine REVISION_ID "reason"
@@ -42,7 +59,7 @@ Back up PostgreSQL daily. `attempt_events` cannot be recreated; the counters can
 
 ## Local development
 
-Tests need no services. To run the server locally, put a PostgreSQL URL in `~/.unrosetta-server/database_url`, then `npm run admin -- migrate` and `npm run server`. Clients accept `http://127.0.0.1`.
+Tests need no services. To run the server locally, put a PostgreSQL URL in `~/.unrosetta-server/database_url` and a client ID in `github_client_id`, then `npm run admin -- migrate` and `npm run server`. Clients accept `http://127.0.0.1`.
 
 ## Estimated monthly cost
 
